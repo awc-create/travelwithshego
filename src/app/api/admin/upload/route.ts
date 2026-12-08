@@ -1,6 +1,7 @@
 // src/app/api/admin/upload/route.ts
 import { buildObjectKey, uploadBufferToStorage } from '@/lib/storage';
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,9 @@ function getAllowedTypesMessage(): string {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     console.log('[UPLOAD] request received');
 

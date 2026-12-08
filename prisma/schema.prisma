@@ -183,39 +183,53 @@ model Media {
 // ─────────────────────────────────────────────
 
 model AuctionItem {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  title       String
-  description String
-  imageUrl    String?
-  pricePence  Int
-  active      Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  endsAt      DateTime?
+  id                String    @id @default(cuid())
+  slug              String    @unique
+  title             String
+  description       String
+  imageUrl          String?
+  pricePence        Int                          // starting / minimum bid
+  minIncrementPence Int       @default(100)      // each new bid must beat the highest by at least this
+  active            Boolean   @default(true)     // visible on the site
+  sortOrder         Int       @default(0)
+  startsAt          DateTime?                    // bidding opens (null = open now)
+  endsAt            DateTime?                    // bidding closes (extended by late bids)
 
-  // NEW
-  closed      Boolean  @default(false)
+  closed            Boolean   @default(false)    // winner decided, no more bids
+  closedAt          DateTime?
+  winnerNotifiedAt  DateTime?
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  donations   Donation[]
-  bids        AuctionBid[]   // 👈 NEW relation
+  donations         Donation[]
+  bids              AuctionBid[]
 }
 
 model AuctionBid {
-  id            String      @id @default(cuid())
-  auctionItemId String
-  auctionItem   AuctionItem @relation(fields: [auctionItemId], references: [id])
+  id              String      @id @default(cuid())
+  auctionItemId   String
+  auctionItem     AuctionItem @relation(fields: [auctionItemId], references: [id], onDelete: Cascade)
 
-  amountPence   Int
-  email         String
-  name          String?
-  isWinner      Boolean     @default(false)  // 👈 for marking who won
+  amountPence     Int
+  email           String
+  name            String?
 
-  createdAt     DateTime    @default(now())
+  // A bid only counts once the bidder has confirmed their email address.
+  confirmedAt     DateTime?
+  verifyTokenHash String?     @unique
+  verifyExpiresAt DateTime?
+
+  isWinner        Boolean     @default(false)
+  voidedAt        DateTime?   // set when an admin passes the item to the next bidder
+  paidAt          DateTime?
+  donationId      String?
+
+  createdAt       DateTime    @default(now())
 
   @@index([auctionItemId])
+  @@index([auctionItemId, confirmedAt])
+  @@index([email])
   @@index([createdAt])
 }
 

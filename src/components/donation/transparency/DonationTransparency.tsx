@@ -96,7 +96,7 @@ export default function DonationTransparency() {
                 <dt>Reporting &amp; summaries</dt>
                 <dd>
                   Simple annual summaries of total <span className={styles.gold}>Donations</span>{' '}
-                  and key spending categories will be published from 2025 onwards.
+                  and key spending categories are published each year.
                 </dd>
               </div>
             </dl>

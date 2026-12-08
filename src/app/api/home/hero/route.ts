@@ -1,6 +1,7 @@
 // src/app/api/home/hero/route.ts
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/adminAuth';
 
 const KEY = 'home';
 
@@ -19,6 +20,9 @@ export async function GET() {
 
 // keeping POST ready if you decide to re-enable editing later
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = (await req.json()) as {
       imageSrc: string;

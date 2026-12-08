@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { APPEAL_PILLARS } from '@/lib/appeal/appeals';
 import { useAppeal } from '@/hooks/useAppeal';
 import styles from './AppealBannerDonation.module.scss';
@@ -39,6 +40,13 @@ export default function AppealBannerDonation({ paypalUrl }: AppealBannerDonation
         <p className={styles.note}>
           Everyone is welcome to give — of every faith and none. Prefer a general donation instead?
           You can still use the standard donation form on this page.
+          {appeal.auctionLabel && (
+            <>
+              {' '}
+              Or <Link href="/auction">{appeal.auctionLabel.toLowerCase()}</Link> — every winning
+              bid goes to the same fund.
+            </>
+          )}
         </p>
       </div>
     </section>

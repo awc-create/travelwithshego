@@ -1,6 +1,7 @@
 // src/app/api/admin/upload/list/route.ts
 import { listFilesFromStorage } from '@/lib/storage';
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 
 function slugify(value: string): string {
   return value
@@ -37,6 +38,9 @@ function getFileKindFromUrl(url: string): 'image' | 'video' | 'unknown' {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = (await req.json()) as {
       pathSegments?: string[];

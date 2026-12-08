@@ -1,25 +1,22 @@
 // src/app/auction/success/page.tsx
 import Link from 'next/link';
 
-type Props = {
-  searchParams: Promise<{ session_id?: string }>;
-};
+export const metadata = { title: 'Payment received – Travel with Shego' };
 
-export default async function AuctionSuccessPage({ searchParams }: Props) {
-  const { session_id } = await searchParams;
-
+export default function AuctionSuccessPage() {
   return (
     <main className="auction-success-page">
-      <section style={{ padding: '60px 16px', textAlign: 'center' }}>
-        <h1>Thank you for your bid</h1>
+      <section
+        style={{ padding: '72px 16px', textAlign: 'center', maxWidth: 620, margin: '0 auto' }}
+      >
+        <h1>JazakAllahu khayran — payment received</h1>
         <p>
-          Your payment has been received. Your bid will now be counted towards the auction item.
+          Thank you for completing your winning bid. A receipt is on its way to your inbox, and
+          we’ll be in touch about delivery or collection.
         </p>
-        {session_id && (
-          <p style={{ fontSize: '0.9rem', opacity: 0.7 }}>Stripe session id: {session_id}</p>
-        )}
-        <p style={{ marginTop: '20px' }}>
-          <Link href="/auction">← Back to all auction items</Link>
+        <p>Every pound goes towards the school and safe home for orphaned children in Baraawe.</p>
+        <p style={{ marginTop: '24px' }}>
+          <Link href="/auction">← Back to the auction</Link>
         </p>
       </section>
     </main>

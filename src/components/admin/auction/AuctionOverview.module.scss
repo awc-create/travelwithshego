@@ -60,7 +60,9 @@
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.04s ease,
+  transition:
+    background 0.15s ease,
+    transform 0.04s ease,
     box-shadow 0.12s ease;
 }
 
@@ -78,7 +80,9 @@
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, box-shadow 0.12s ease,
+  transition:
+    background 0.15s ease,
+    box-shadow 0.12s ease,
     transform 0.04s ease;
 }
 
@@ -109,7 +113,9 @@
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
-  transition: background 0.15s ease, box-shadow 0.12s ease,
+  transition:
+    background 0.15s ease,
+    box-shadow 0.12s ease,
     transform 0.04s ease;
 }
 
@@ -418,4 +424,190 @@
   to {
     opacity: 1;
   }
+}
+
+/* ── Auction v2 additions ─────────────────────────────────────── */
+
+.badgeScheduled,
+.badgeEnded,
+.badgePaid,
+.badgeUnpaid {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badgeScheduled {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #6d28d9;
+}
+
+.badgeEnded {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
+}
+
+.badgePaid {
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.badgeUnpaid {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #c2410c;
+}
+
+.badgeMuted {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+  color: #6b7280;
+}
+
+.smallButton {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #111827;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.smallButton:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.smallButton:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.smallPrimary {
+  background: #111827;
+  border-color: #111827;
+  color: #ffffff;
+}
+
+.smallPrimary:hover:not(:disabled) {
+  background: #020617;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.flash {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+}
+
+.winnerCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+}
+
+.subtle {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bidVoided {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+/* ── Layout + readability fixes ──────────────────────────────── */
+
+.layout {
+  grid-template-columns: minmax(0, 2.6fr) minmax(260px, 1fr);
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tableScroller {
+  max-height: 560px;
+}
+
+.table td {
+  vertical-align: top;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Admin has global button styles; keep the item cell looking like text */
+.itemButton,
+.itemButton:hover {
+  background: transparent !important;
+  color: inherit !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  min-height: 0 !important;
+  text-align: left;
+  max-width: 220px;
+}
+
+.itemButton .itemTitle {
+  color: #111827 !important;
+}
+
+.itemButton:hover .itemTitle {
+  text-decoration: underline;
+}
+
+.actionsCell {
+  min-width: 128px;
+}
+
+.rowActions .smallButton {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 5px 10px !important;
+  font-size: 0.76rem !important;
+  line-height: 1.2 !important;
+  white-space: nowrap;
+}
+
+/* Table needs the full width; the bids panel sits underneath */
+.layout {
+  grid-template-columns: 1fr;
 }

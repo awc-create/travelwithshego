@@ -40,6 +40,12 @@ export default function AppealBannerHome({ paypalUrl }: AppealBannerHomeProps) {
             <Link href="/donation#how-it-works" className={styles.linkSecondary}>
               How your donation is used
             </Link>
+
+            {appeal.auctionLabel && (
+              <Link href="/auction" className={styles.linkSecondary}>
+                {appeal.auctionLabel} →
+              </Link>
+            )}
           </div>
         </div>
 

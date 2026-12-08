@@ -1,6 +1,7 @@
 // src/app/api/home/mission/route.ts
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { requireAdmin } from '@/lib/adminAuth';
 
 const KEY = 'mission';
 const DEFAULTS = {
@@ -23,6 +24,9 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = (await req.json()) as Partial<{
       title: string;

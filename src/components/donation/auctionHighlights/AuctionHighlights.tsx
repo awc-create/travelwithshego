@@ -12,9 +12,6 @@ export const auctionHighlightsMetadata = {
     'Browse featured items available for bidding. Win items you love while supporting children and families in Baraawe.',
 };
 
-// 👇 feature flag – set to false when you actually launch
-const AUCTIONS_COMING_SOON = true;
-
 type PublicAuctionItem = {
   id: string;
   slug: string;
@@ -27,6 +24,7 @@ type PublicAuctionItem = {
   endsAt: string | null;
   closed: boolean;
   active: boolean;
+  phase?: 'scheduled' | 'live' | 'ended' | 'closed';
 };
 
 function fmtMoney(pence: number) {
@@ -72,15 +70,6 @@ export default function AuctionHighlights() {
   useEffect(() => {
     let cancelled = false;
 
-    // When coming soon, don't hit API and clear loading/items
-    if (AUCTIONS_COMING_SOON) {
-      setLoading(false);
-      setItems([]);
-      return () => {
-        cancelled = true;
-      };
-    }
-
     async function load() {
       try {
         setLoading(true);
@@ -119,6 +108,7 @@ export default function AuctionHighlights() {
   }, []);
 
   const effectiveItems = items;
+  const comingSoon = !loading && items.length === 0;
 
   return (
     <section
@@ -140,13 +130,12 @@ export default function AuctionHighlights() {
           </p>
         </div>
 
-        {AUCTIONS_COMING_SOON ? (
-          // 👇 ONLY this block shows while flag is true
+        {comingSoon ? (
           <div className={styles.comingSoon}>
             <h3>Auctions coming soon</h3>
             <p>
-              We&apos;re setting up our first round of auction items. Once live, you&apos;ll be able
-              to bid on electronics while supporting projects in Baraawe.
+              New items are added regularly. Every winning bid goes towards the school and
+              orphans&apos; home in Baraawe.
             </p>
           </div>
         ) : (
@@ -170,7 +159,7 @@ export default function AuctionHighlights() {
                     <Link key={item.id} href={`/auction/${item.slug}`} className={styles.card}>
                       <div className={styles.imgWrap}>
                         <Image
-                          src={item.imageUrl || '/images/donation/sample/placeholder.jpg'}
+                          src={item.imageUrl || '/assets/hero-poster.jpg'}
                           alt={item.title}
                           fill
                           sizes="(max-width: 768px) 100vw, 350px"
@@ -186,7 +175,9 @@ export default function AuctionHighlights() {
                             Current Bid: <strong>{fmtMoney(currentPence)}</strong>
                           </span>
                           <span className={styles.timer}>
-                            Ends in {formatTimeLeft(item.endsAt)}
+                            {item.phase === 'scheduled'
+                              ? 'Opens soon'
+                              : `Ends in ${formatTimeLeft(item.endsAt)}`}
                           </span>
                         </div>
 

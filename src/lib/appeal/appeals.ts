@@ -37,6 +37,8 @@ export type Appeal = {
   fabMobile: string;
   /** Screen-reader description for the floating button. */
   ariaLabel: string;
+  /** Optional nudge towards the charity auction (shown in the appeal banners). */
+  auctionLabel?: string;
 };
 
 /**
@@ -92,6 +94,23 @@ const YEAR_ROUND: Appeal = {
  * is always the school and the orphans' home.
  */
 const SEASONS: Record<string, Appeal> = {
+  preRamadan: {
+    id: 'pre-ramadan',
+    eyebrow: 'Ramadan is coming · Build the School',
+    title: 'Plan your Ramadan giving before the month begins.',
+    body: 'Ramadan is only weeks away. Many supporters decide now where their Ramadan giving will go, so it’s ready from the first night. This year, choose something that will still be standing next Ramadan: the school and safe home for orphaned children in Baraawe.',
+    ctaLabel: 'Give to the School Fund',
+    focusLabel: 'Before Ramadan',
+    focusMain: 'Classrooms, beds & daily meals',
+    focusNote:
+      '100% of your gift goes towards building and running the school and orphans’ home in Baraawe.',
+    fabDesktop: 'Ramadan is coming · Give',
+    fabMobile: 'Ramadan Appeal',
+    ariaLabel:
+      'Pre-Ramadan appeal — donate towards building a school and a safe home for orphaned children in Baraawe.',
+    auctionLabel: 'Browse the charity auction',
+  },
+
   ramadan: {
     id: 'ramadan',
     eyebrow: 'Ramadan · Build the School',
@@ -106,6 +125,24 @@ const SEASONS: Record<string, Appeal> = {
     fabMobile: 'Ramadan Appeal',
     ariaLabel:
       'Ramadan appeal — donate towards building a school and a safe home for orphaned children in Baraawe.',
+    auctionLabel: 'Bid in the Ramadan auction',
+  },
+
+  lastTenNights: {
+    id: 'last-ten-nights',
+    eyebrow: 'The Last Ten Nights · Build the School',
+    title: 'Seek Laylat al-Qadr with a gift that keeps giving.',
+    body: 'The last ten nights are the most precious of the year. Giving that keeps benefiting people long after it is made is sadaqah jariyah — and few things do that like a classroom. A gift tonight helps build the school and safe home for orphaned children in Baraawe.',
+    ctaLabel: 'Give in the Last Ten Nights',
+    focusLabel: 'Last ten nights focus',
+    focusMain: 'Sadaqah jariyah that lasts',
+    focusNote:
+      '100% of your gift goes towards building and running the school and orphans’ home in Baraawe.',
+    fabDesktop: 'Last Ten Nights · Give',
+    fabMobile: 'Last 10 Nights',
+    ariaLabel:
+      'Last ten nights of Ramadan appeal — donate towards building a school and a safe home for orphaned children in Baraawe.',
+    auctionLabel: 'Bid in the Ramadan auction',
   },
 
   eidAlFitr: {
@@ -249,7 +286,13 @@ export function resolveAppeal(date: Date = new Date()): Appeal {
     // Muharram 1–10 — Islamic new year through Ashura
     if (month === 1 && day <= 10) return SEASONS.islamicNewYear;
 
-    // Ramadan — the whole month
+    // Sha'ban 15 onwards — the run-up to Ramadan
+    if (month === 8 && day >= 15) return SEASONS.preRamadan;
+
+    // Ramadan 21–30 — the last ten nights (Laylat al-Qadr)
+    if (month === 9 && day >= 21) return SEASONS.lastTenNights;
+
+    // Ramadan 1–20
     if (month === 9) return SEASONS.ramadan;
 
     // Shawwal 1–3 — Eid al-Fitr

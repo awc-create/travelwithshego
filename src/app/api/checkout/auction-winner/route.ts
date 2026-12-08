@@ -1,16 +1,16 @@
+// src/app/api/checkout/auction-winner/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { stripe } from '@/lib/stripe';
 import { prisma } from '@/lib/prisma';
+import { siteUrl } from '@/lib/auction/core';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json().catch(() => null);
-
-    if (!body || typeof body !== 'object') {
-      return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
-    }
-
-    const { bidId } = body as { bidId?: string };
+    const body = (await req.json().catch(() => null)) as { bidId?: unknown } | null;
+    const bidId = typeof body?.bidId === 'string' ? body.bidId : '';
 
     if (!bidId) {
       return NextResponse.json({ error: 'bidId is required' }, { status: 400 });
@@ -22,32 +22,24 @@ export async function POST(req: NextRequest) {
     });
 
     if (!bid || !bid.auctionItem) {
-      return NextResponse.json(
-        { error: 'Bid not found or has no associated item' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Bid not found.' }, { status: 404 });
     }
 
     const item = bid.auctionItem;
 
-    if (!item.active) {
-      return NextResponse.json({ error: 'Auction item is inactive' }, { status: 400 });
-    }
-
-    if (!item.endsAt || item.endsAt.getTime() > Date.now()) {
-      return NextResponse.json({ error: 'Auction has not ended yet' }, { status: 400 });
-    }
-
-    if (!bid.isWinner) {
+    if (!item.closed || !bid.isWinner || bid.voidedAt) {
       return NextResponse.json(
-        { error: 'This bid is not marked as the winning bid.' },
+        { error: 'This bid is not the winning bid. Please contact us if you think this is wrong.' },
         { status: 400 }
       );
     }
 
-    const origin = req.headers.get('origin') ?? process.env.APP_URL ?? 'http://localhost:3000';
+    if (bid.paidAt) {
+      return NextResponse.json({ error: 'This item has already been paid for.' }, { status: 400 });
+    }
 
-    // Create a pending donation row
+    const origin = siteUrl();
+
     const donation = await prisma.donation.create({
       data: {
         amountPence: bid.amountPence,
@@ -60,6 +52,8 @@ export async function POST(req: NextRequest) {
         auctionItemId: item.id,
       },
     });
+
+    await prisma.auctionBid.update({ where: { id: bid.id }, data: { donationId: donation.id } });
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -94,6 +88,11 @@ export async function POST(req: NextRequest) {
         { status: 500 }
       );
     }
+
+    await prisma.donation.update({
+      where: { id: donation.id },
+      data: { stripeCheckoutSessionId: session.id },
+    });
 
     return NextResponse.json({ url: session.url });
   } catch (error) {

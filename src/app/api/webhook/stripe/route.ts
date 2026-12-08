@@ -107,6 +107,13 @@ export async function POST(req: NextRequest) {
             where: { stripeCheckoutSessionId: session.id },
           });
 
+          if (!existing && paymentStatus === 'paid') {
+            await prisma.auctionBid.updateMany({
+              where: { id: auctionBidId, paidAt: null },
+              data: { paidAt: new Date() },
+            });
+          }
+
           if (!existing) {
             await prisma.donation.create({
               data: {
@@ -121,6 +128,66 @@ export async function POST(req: NextRequest) {
                 stripeCheckoutSessionId: session.id,
                 stripeCustomerId: typeof session.customer === 'string' ? session.customer : null,
               },
+            });
+          }
+
+          break;
+        }
+
+        // -----------------------------------
+        // 🟠 AUCTION WINNER PAYMENT
+        //    (from /auction/pay/[bid] → /api/checkout/auction-winner)
+        // -----------------------------------
+        if (donationType === 'AUCTION' && metadata.donationId) {
+          const donation = await prisma.donation.findUnique({
+            where: { id: metadata.donationId },
+          });
+
+          if (!donation) {
+            console.error('[STRIPE_WEBHOOK_AUCTION_DONATION_NOT_FOUND]', metadata.donationId);
+            break;
+          }
+
+          if (donation.status === 'SUCCEEDED' || donation.status === 'FAILED') {
+            break; // already handled (Stripe retries webhooks)
+          }
+
+          const stripeCustomerId =
+            typeof session.customer === 'string' ? session.customer : donation.stripeCustomerId;
+
+          if (paymentStatus === 'paid') {
+            const updated = await prisma.donation.update({
+              where: { id: donation.id },
+              data: {
+                status: 'SUCCEEDED',
+                amountPence: session.amount_total ?? donation.amountPence,
+                currency: (session.currency ?? donation.currency ?? 'gbp').toUpperCase(),
+                stripeCheckoutSessionId: session.id,
+                stripePaymentIntentId:
+                  typeof session.payment_intent === 'string'
+                    ? session.payment_intent
+                    : donation.stripePaymentIntentId,
+                stripeCustomerId,
+              },
+            });
+
+            if (metadata.bidId) {
+              await prisma.auctionBid.updateMany({
+                where: { id: metadata.bidId, paidAt: null },
+                data: { paidAt: new Date(), donationId: donation.id },
+              });
+            }
+
+            await sendDonationReceiptEmail({
+              donation: toDonationRecord(updated as DonationDbRecord),
+              stripeReference:
+                typeof session.payment_intent === 'string' ? session.payment_intent : session.id,
+              isRecurringCharge: false,
+            });
+          } else if (paymentStatus === 'unpaid') {
+            await prisma.donation.update({
+              where: { id: donation.id },
+              data: { status: 'FAILED', stripeCheckoutSessionId: session.id, stripeCustomerId },
             });
           }
 

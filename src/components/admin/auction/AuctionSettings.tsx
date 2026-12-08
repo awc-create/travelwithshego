@@ -11,12 +11,15 @@ type AuctionItem = {
   description: string;
   imageUrl: string | null;
   pricePence: number;
+  minIncrementPence: number;
   sortOrder: number;
   active: boolean;
+  startsAt: string | null;
   endsAt: string | null;
+  closed?: boolean;
 };
 
-type FormState = Omit<AuctionItem, 'id'>;
+type FormState = Omit<AuctionItem, 'id' | 'closed'>;
 
 const EMPTY_FORM: FormState = {
   slug: '',
@@ -24,10 +27,33 @@ const EMPTY_FORM: FormState = {
   description: '',
   imageUrl: '',
   pricePence: 0,
+  minIncrementPence: 100,
   sortOrder: 0,
   active: true,
+  startsAt: null,
   endsAt: null,
 };
+
+/** ISO string → value for <input type="datetime-local"> in the admin's own timezone. */
+function toLocalInput(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function readError(res: Response, fallback: string): Promise<string> {
+  const text = await res.text().catch(() => '');
+  try {
+    const data = JSON.parse(text) as { error?: string };
+    if (data.error) return data.error;
+  } catch {
+    /* not JSON */
+  }
+  if (res.status === 401) return 'Your admin session has expired — please sign in again.';
+  return text || fallback;
+}
 
 const CSV_HEADERS = [
   'slug',
@@ -168,18 +194,18 @@ export default function AuctionSettings() {
       const raw = e.target.value;
       let value: unknown = raw;
 
-      if (key === 'pricePence') {
+      if (key === 'pricePence' || key === 'minIncrementPence') {
         value = Math.round(parseFloat(raw || '0') * 100);
       } else if (key === 'sortOrder') {
         value = parseInt(raw || '0', 10) || 0;
-      } else if (key === 'endsAt') {
+      } else if (key === 'endsAt' || key === 'startsAt') {
         value = raw ? raw : null;
       }
 
       setForm((f) => ({
         ...f,
         [key]:
-          key === 'pricePence' || key === 'sortOrder'
+          key === 'pricePence' || key === 'sortOrder' || key === 'minIncrementPence'
             ? (value as number)
             : (value as string | null),
       }));
@@ -216,6 +242,7 @@ export default function AuctionSettings() {
         id: editingId,
         ...form,
         slug: trimmedSlug,
+        startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
         endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
       };
 
@@ -226,8 +253,7 @@ export default function AuctionSettings() {
       });
 
       if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || 'Failed to save item');
+        throw new Error(await readError(res, 'Failed to save item'));
       }
 
       resetForm();
@@ -250,7 +276,7 @@ export default function AuctionSettings() {
         body: JSON.stringify({ id }),
       });
 
-      if (!res.ok) throw new Error('Failed to delete item');
+      if (!res.ok) throw new Error(await readError(res, 'Failed to delete item'));
 
       if (editingId === id) {
         resetForm();
@@ -271,9 +297,11 @@ export default function AuctionSettings() {
       description: item.description,
       imageUrl: item.imageUrl ?? '',
       pricePence: item.pricePence,
+      minIncrementPence: item.minIncrementPence ?? 100,
       sortOrder: item.sortOrder,
       active: item.active,
-      endsAt: item.endsAt ? new Date(item.endsAt).toISOString().slice(0, 16) : null,
+      startsAt: toLocalInput(item.startsAt),
+      endsAt: toLocalInput(item.endsAt),
     });
     setSlugError(null);
   }
@@ -315,7 +343,7 @@ export default function AuctionSettings() {
   function handleSampleDownload() {
     const sample = [
       CSV_HEADERS.join(','),
-      'limited-art-print,Limited Baraawe Art Print,"A special signed print",https://example.com/print.jpg,50.00,0,true,2025-12-31T23:59:00.000Z',
+      'limited-art-print,Limited Baraawe Art Print,"A special signed print",https://example.com/print.jpg,50.00,0,true,2027-03-07T20:00:00.000Z',
     ].join('\n');
 
     const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
@@ -477,7 +505,7 @@ export default function AuctionSettings() {
           fetch('/api/admin/auction', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(item),
+            body: JSON.stringify({ id: item.id, sortOrder: item.sortOrder }),
           })
         )
       );
@@ -534,10 +562,7 @@ export default function AuctionSettings() {
             fetch('/api/admin/auction', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                ...item,
-                active,
-              }),
+              body: JSON.stringify({ id: item.id, active }),
             })
           )
       );
@@ -718,7 +743,7 @@ export default function AuctionSettings() {
             )}
 
             <label>
-              Suggested amount (£)
+              Starting bid (£)
               <input
                 type="number"
                 min={0}
@@ -726,6 +751,19 @@ export default function AuctionSettings() {
                 value={form.pricePence ? form.pricePence / 100 : 0}
                 onChange={setField('pricePence')}
               />
+              <span className={styles.help}>The first bid must be at least this.</span>
+            </label>
+
+            <label>
+              Minimum bid increment (£)
+              <input
+                type="number"
+                min={0.01}
+                step={0.5}
+                value={form.minIncrementPence ? form.minIncrementPence / 100 : 1}
+                onChange={setField('minIncrementPence')}
+              />
+              <span className={styles.help}>Each new bid must beat the highest by this much.</span>
             </label>
 
             <label>
@@ -734,13 +772,29 @@ export default function AuctionSettings() {
             </label>
 
             <label>
-              Ends at (optional)
+              Bidding opens (optional)
+              <input
+                type="datetime-local"
+                value={form.startsAt ?? ''}
+                onChange={setField('startsAt')}
+              />
+              <span className={styles.help}>
+                Leave blank to open straight away. Before this time the item shows as “Opening
+                soon”.
+              </span>
+            </label>
+
+            <label>
+              Bidding closes
               <input
                 type="datetime-local"
                 value={form.endsAt ?? ''}
                 onChange={setField('endsAt')}
               />
-              <span className={styles.help}>Controls the countdown timer on the auction page.</span>
+              <span className={styles.help}>
+                UK time on your device. Bids in the final 5 minutes extend it by 5 minutes. When it
+                ends, close it from Auction Overview to email the winner.
+              </span>
             </label>
 
             <label className={styles.checkboxRow}>

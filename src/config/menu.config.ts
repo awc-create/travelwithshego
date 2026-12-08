@@ -5,5 +5,6 @@ export const NAV_LINKS: NavLink[] = [
   { slug: 'barawe', label: 'Barawe' },
   { slug: 'founder', label: 'Founder' },
   { slug: 'donation', label: 'Donation' },
+  { slug: 'auction', label: 'Auction' },
   { slug: 'contact', label: 'Contact' },
 ];

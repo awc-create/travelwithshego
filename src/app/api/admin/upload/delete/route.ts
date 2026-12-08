@@ -1,8 +1,12 @@
 // src/app/api/admin/upload/delete/route.ts
 import { deleteFromStorage, getObjectKeyFromPublicUrl } from '@/lib/storage';
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 
 export async function POST(req: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = (await req.json()) as {
       objectKey?: string;

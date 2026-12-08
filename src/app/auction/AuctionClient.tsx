@@ -15,7 +15,9 @@ type AuctionItemDTO = {
   pricePence: number;
   highestBidPence: number | null;
   bidCount: number;
+  startsAt: string | null;
   endsAt: string | null;
+  phase: 'scheduled' | 'live' | 'ended' | 'closed';
 };
 
 type TimerState = 'normal' | 'soon' | 'ended';
@@ -76,7 +78,15 @@ function AuctionCard({ item }: { item: AuctionItemDTO }) {
   const suggested = item.pricePence / 100;
   const highest = item.highestBidPence != null ? item.highestBidPence / 100 : null;
 
-  const { label: timerLabel, state: timerState } = useCountdown(item.endsAt);
+  const countdown = useCountdown(item.phase === 'closed' ? null : item.endsAt);
+  const isClosed = item.phase === 'closed' || countdown.state === 'ended';
+  const timerLabel =
+    item.phase === 'scheduled'
+      ? 'Opens soon'
+      : item.phase === 'closed'
+        ? 'Auction ended'
+        : countdown.label;
+  const timerState: TimerState = isClosed ? 'ended' : countdown.state;
   const timerClass =
     timerState === 'soon'
       ? `${styles.timer} ${styles.timerSoon}`
@@ -115,7 +125,7 @@ function AuctionCard({ item }: { item: AuctionItemDTO }) {
 
         {/* Suggested amount */}
         <p className={styles.price}>
-          Suggested starting amount from <strong>£{suggested.toFixed(2)}</strong>
+          Starting bid <strong>£{suggested.toFixed(2)}</strong>
         </p>
 
         {/* Meta row: chips left, timer right */}
@@ -134,13 +144,13 @@ function AuctionCard({ item }: { item: AuctionItemDTO }) {
             )}
           </div>
 
-          {item.endsAt && timerLabel && <span className={timerClass}>{timerLabel}</span>}
+          {timerLabel && <span className={timerClass}>{timerLabel}</span>}
         </div>
 
         {/* Button pinned to bottom */}
         <div className={styles.buttonRow}>
           <Link href={`/auction/${item.slug}`} className={styles.button}>
-            View item
+            {isClosed ? 'View result' : item.phase === 'scheduled' ? 'Preview item' : 'View & bid'}
           </Link>
         </div>
       </div>
@@ -159,15 +169,19 @@ export default function AuctionClient({ items }: AuctionClientProps) {
         <div className={styles.inner}>
           <header className={styles.header}>
             <p className={styles.kicker}>Auction</p>
-            <h1 className={styles.title}>Support Baraawe through unique items</h1>
+            <h1 className={styles.title}>Bid on something good. Build something lasting.</h1>
             <p className={styles.lead}>
-              Choose a fundraising item, make a donation, and directly support the Baraawe teaching
-              initiative.
+              Every item here has been donated. Every winning bid goes towards the school and safe
+              home for orphaned children in Baraawe. Confirm your email once, then bid from any item
+              page — no account needed.
             </p>
           </header>
 
           {items.length === 0 ? (
-            <p className={styles.empty}>Auction items are coming soon. Please check back later.</p>
+            <p className={styles.empty}>
+              No items are open for bidding right now. New items are added regularly — please check
+              back soon.
+            </p>
           ) : (
             <div className={styles.grid}>
               {items.map((item) => (

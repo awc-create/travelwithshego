@@ -74,8 +74,8 @@ export default function DonationTrust() {
           <div className={styles.card}>
             <h3 className={styles.title}>Receipts for Every Donation</h3>
             <p className={styles.text}>
-              You always receive a simple, clear receipt — and annual summaries will be published
-              from 2025 onwards.
+              You always receive a simple, clear receipt — and we publish a simple summary of
+              donations and spending each year.
             </p>
           </div>
         </div>

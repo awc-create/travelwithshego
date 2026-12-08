@@ -1,0 +1,35 @@
+name: Close ended auctions
+
+# Every 10 minutes, ask the site to close any auctions whose time has run out.
+# Closing picks the winner and emails them a payment link.
+#
+# Setup (repo → Settings → Secrets and variables → Actions):
+#   Secret   ADMIN_AUCTION_TOKEN  — same value as ADMIN_AUCTION_TOKEN in the server .env
+#   Variable SITE_URL             — optional, defaults to https://travelwithshego.com
+#
+# Scheduled workflows only run from the default branch. Admins can also close
+# auctions by hand in Admin → Auction Overview.
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  close-ended:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Close ended auctions
+        env:
+          TOKEN: ${{ secrets.ADMIN_AUCTION_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://travelwithshego.com' }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "ADMIN_AUCTION_TOKEN secret not set — skipping."
+            exit 0
+          fi
+          curl -sS --fail-with-body -X POST \
+            -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            "$SITE_URL/api/admin/auction/close-ended"

@@ -196,11 +196,7 @@
   padding: 0.95rem 1.4rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  background: linear-gradient(
-    135deg,
-    var(--donation-gold-soft),
-    var(--donation-gold)
-  );
+  background: linear-gradient(135deg, var(--donation-gold-soft), var(--donation-gold));
   color: #131313;
   font-size: 0.95rem;
   font-weight: 800;
@@ -293,7 +289,6 @@
   gap: 0.75rem;
 }
 
-
 /* Animation */
 
 @keyframes revealUp {
@@ -311,4 +306,118 @@
   .panel {
     padding: 1rem;
   }
+}
+
+/* ── Auction v2: states, notices, bidder row ───────────────────── */
+
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: color-mix(in srgb, var(--donation-gold) 16%, transparent);
+  color: var(--donation-gold-dark);
+}
+
+.badgeLive::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.badgeMuted {
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--donation-text-muted);
+}
+
+.bigNumbers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.4rem 0 1rem;
+}
+
+.bigNumbers > div {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1px solid var(--donation-border);
+  background: color-mix(in srgb, var(--donation-gold) 5%, transparent);
+}
+
+.bigLabel {
+  margin: 0;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--donation-text-muted);
+}
+
+.bigValue {
+  margin: 0.15rem 0 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--donation-text-main);
+}
+
+.notice,
+.success {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  border: 1px solid color-mix(in srgb, var(--donation-gold) 35%, transparent);
+  background: color-mix(in srgb, var(--donation-gold) 10%, transparent);
+  color: var(--donation-text-main);
+}
+
+.success {
+  border-color: rgba(22, 163, 74, 0.35);
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.noticeWarn {
+  border-color: rgba(185, 28, 28, 0.3);
+  background: rgba(185, 28, 28, 0.06);
+}
+
+.bidderRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--donation-text-muted);
+}
+
+.linkButton {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--donation-gold-dark);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fine {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: var(--donation-text-muted);
 }

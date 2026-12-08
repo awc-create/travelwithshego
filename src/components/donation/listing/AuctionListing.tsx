@@ -12,9 +12,6 @@ export const auctionListingMetadata = {
     'Browse all available auction items. Bid on checked and graded electronics while your donation supports children and families in Baraawe.',
 };
 
-// 👇 set true for “coming soon” mode
-const AUCTIONS_COMING_SOON = true;
-
 // This should match what /api/auction/public returns
 export type PublicAuctionItem = {
   id: string;
@@ -26,33 +23,8 @@ export type PublicAuctionItem = {
   highestBidPence: number | null;
   bidCount: number;
   endsAt: string | null; // ISO string from API
+  phase?: 'scheduled' | 'live' | 'ended' | 'closed';
 };
-
-// Fallback/demo items if API fails or no items yet
-const FALLBACK_ITEMS: PublicAuctionItem[] = [
-  {
-    id: '1',
-    slug: 'iphone-13-pro-demo',
-    title: 'iPhone 13 Pro – 128GB, unlocked',
-    description: 'Fully checked, battery health verified and securely wiped.',
-    imageUrl: '/images/donation/sample/iphone13.jpg',
-    pricePence: 20000,
-    highestBidPence: 22000,
-    bidCount: 9,
-    endsAt: null,
-  },
-  {
-    id: '2',
-    slug: 'macbook-air-m1-demo',
-    title: 'MacBook Air M1 – 8GB / 256GB',
-    description: 'Grade A device with minor cosmetic marks. Perfect student or work laptop.',
-    imageUrl: '/images/donation/sample/macbook-air.jpg',
-    pricePence: 35000,
-    highestBidPence: 39000,
-    bidCount: 14,
-    endsAt: null,
-  },
-];
 
 const ITEMS_PER_PAGE = 4;
 const AUTOPLAY_MS = 7000;
@@ -103,15 +75,6 @@ export default function AuctionListing() {
   useEffect(() => {
     let cancelled = false;
 
-    // Don’t fetch anything in “coming soon” mode
-    if (AUCTIONS_COMING_SOON) {
-      setLoading(false);
-      setItems([]);
-      return () => {
-        cancelled = true;
-      };
-    }
-
     async function fetchItems() {
       try {
         setLoading(true);
@@ -124,13 +87,13 @@ export default function AuctionListing() {
         const data = (await res.json()) as PublicAuctionItem[];
 
         if (!cancelled) {
-          setItems(data.length ? data : FALLBACK_ITEMS);
+          setItems(data);
           setCurrentPage(0);
         }
       } catch (err) {
         console.error('[AUCTION_LISTING_ERROR]', err);
         if (!cancelled) {
-          setItems(FALLBACK_ITEMS);
+          setItems([]);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -164,9 +127,9 @@ export default function AuctionListing() {
   const handleNext = () => goToPage(currentPage + 1);
   const handlePrev = () => goToPage(currentPage - 1);
 
-  // Autoplay – disabled in coming-soon mode
+  // Autoplay
   useEffect(() => {
-    if (!pages.length || AUCTIONS_COMING_SOON) return;
+    if (pages.length < 2) return;
 
     if (autoplayRef.current) {
       clearInterval(autoplayRef.current);
@@ -201,6 +164,8 @@ export default function AuctionListing() {
   };
 
   const isSkeleton = loading && !items.length;
+  // Nothing open to bid on → show the “coming soon” state instead of an empty carousel
+  const comingSoon = !loading && items.length === 0;
 
   return (
     <section id="auction" className={styles.wrap} aria-labelledby="auction-listing-heading">
@@ -208,7 +173,7 @@ export default function AuctionListing() {
         <header className={styles.header}>
           <div>
             <h2 id="auction-listing-heading" className={styles.heading}>
-              {AUCTIONS_COMING_SOON ? (
+              {comingSoon ? (
                 <>
                   Auction <span className={styles.gold}>coming soon</span>
                 </>
@@ -219,11 +184,10 @@ export default function AuctionListing() {
               )}
             </h2>
             <p className={styles.sub}>
-              {AUCTIONS_COMING_SOON ? (
+              {comingSoon ? (
                 <>
-                  We&apos;re setting up our first round of electronics auctions. Once live, every
-                  winning bid will become a donation that supports housing, education and care in
-                  Baraawe.
+                  New items are added regularly. Every winning bid becomes a donation that supports
+                  the school and orphans&apos; home in Baraawe.
                 </>
               ) : (
                 <>
@@ -235,13 +199,12 @@ export default function AuctionListing() {
           </div>
         </header>
 
-        {AUCTIONS_COMING_SOON ? (
+        {comingSoon ? (
           <>
             <div className={styles.comingSoonBox}>
               <p>
-                Auction bidding is temporarily disabled while we finalise the system. No items are
-                available to bid on right now, but you can still support the project with a direct
-                donation.
+                No items are open for bidding right now. Please check back soon — or support the
+                project today with a direct donation.
               </p>
             </div>
 
@@ -279,7 +242,7 @@ export default function AuctionListing() {
                                 >
                                   <div className={styles.thumb}>
                                     <Image
-                                      src={item.imageUrl || '/images/donation/sample/iphone13.jpg'}
+                                      src={item.imageUrl || '/assets/hero-poster.jpg'}
                                       alt={item.title}
                                       fill
                                       sizes="(max-width: 768px) 100vw, 280px"
@@ -303,7 +266,11 @@ export default function AuctionListing() {
                                       </div>
                                       <div className={styles.metaRow}>
                                         <dt>Time left</dt>
-                                        <dd>{formatTimeLeft(item.endsAt)}</dd>
+                                        <dd>
+                                          {item.phase === 'scheduled'
+                                            ? 'Opens soon'
+                                            : formatTimeLeft(item.endsAt)}
+                                        </dd>
                                       </div>
                                     </dl>
 
